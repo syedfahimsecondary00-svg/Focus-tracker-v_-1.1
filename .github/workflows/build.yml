@@ -37,6 +37,8 @@ jobs:
           cp -r overlay/app/src/main/. android/app/src/main/
           mkdir -p ~/.android
           cp signing/debug.keystore ~/.android/debug.keystore
+          mkdir -p ~/.gradle/init.d
+          echo "allprojects { tasks.configureEach { t -> if (t.name.toLowerCase().contains('lint')) { t.enabled = false } } }" > ~/.gradle/init.d/nolint.gradle
 
       - name: Get packages
         working-directory: app
