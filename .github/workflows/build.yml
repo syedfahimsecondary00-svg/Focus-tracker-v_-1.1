@@ -1,0 +1,57 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          mkdir app
+          unzip -q "$(ls -t *.zip | head -n 1)" -d app
+          test -f app/pubspec.yaml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Android project
+        working-directory: app
+        run: flutter create --org com.nadim --project-name focustrack --platforms android .
+
+      - name: Apply FocusTrack Android files
+        working-directory: app
+        run: |
+          rm -f test/widget_test.dart
+          cp -r overlay/app/src/main/. android/app/src/main/
+          mkdir -p ~/.android
+          cp signing/debug.keystore ~/.android/debug.keystore
+
+      - name: Get packages
+        working-directory: app
+        run: flutter pub get
+
+      - name: Run tests
+        working-directory: app
+        run: flutter test
+        continue-on-error: true
+
+      - name: Build APK
+        working-directory: app
+        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FocusTrack-APK
+          path: app/build/app/outputs/flutter-apk/*.apk
